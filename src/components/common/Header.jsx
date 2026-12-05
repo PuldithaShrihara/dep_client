@@ -1,9 +1,10 @@
 import React from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
-import { LayoutDashboard, LogOut, ArrowLeft, Users } from 'lucide-react';
+import { LayoutDashboard, LogOut, ArrowLeft, Users, CheckSquare, BarChart3, Settings, UserCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { canViewAdminArea } from '../../utils/roles';
+import { canViewAdminArea, isAdmin } from '../../utils/roles';
 import ThemeToggle from '../ThemeToggle';
+import NotificationBell from './NotificationBell';
 
 const Header = ({ 
     title = 'Admin Department', 
@@ -40,6 +41,66 @@ const Header = ({
                     </div>
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                         <ThemeToggle />
+                        <NotificationBell />
+                        <NavLink
+                            to="/tasks"
+                            className={({ isActive }) =>
+                                `hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl border transition-colors ${isActive
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'text-slate-700 hover:bg-slate-100 border-slate-200 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10'
+                                }`
+                            }
+                        >
+                            <CheckSquare size={14} /> Tasks
+                        </NavLink>
+                        <NavLink
+                            to="/reports"
+                            className={({ isActive }) =>
+                                `hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl border transition-colors ${isActive
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'text-slate-700 hover:bg-slate-100 border-slate-200 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10'
+                                }`
+                            }
+                        >
+                            <BarChart3 size={14} /> Reports
+                        </NavLink>
+                        <NavLink
+                            to="/portal"
+                            className={({ isActive }) =>
+                                `hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl border transition-colors ${isActive
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'text-slate-700 hover:bg-slate-100 border-slate-200 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10'
+                                }`
+                            }
+                        >
+                            <UserCheck size={14} /> Portal
+                        </NavLink>
+                        {canViewAdminArea(user) && (
+                            <NavLink
+                                to="/hrms"
+                                className={({ isActive }) =>
+                                    `hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl border transition-colors ${isActive
+                                        ? 'bg-emerald-600 text-white border-emerald-600'
+                                        : 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-500/10 dark:border-emerald-500/20'
+                                    }`
+                                }
+                            >
+                                HRMS
+                            </NavLink>
+                        )}
+                        {isAdmin(user?.role) && (
+                            <NavLink
+                                to="/admin/settings"
+                                className={({ isActive }) =>
+                                    `hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl border transition-colors ${isActive
+                                        ? 'bg-violet-600 text-white border-violet-600'
+                                        : 'text-slate-700 hover:bg-slate-100 border-slate-200 dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/10'
+                                    }`
+                                }
+                            >
+                                <Settings size={14} /> Settings
+                            </NavLink>
+                        )}
                         {showUsersLink && canViewAdminArea(user) && (
                             <NavLink
                                 to="/admin"
@@ -64,7 +125,13 @@ const Header = ({
                                 Department Nexus
                             </Link>
                         )}
-                        <span className="text-sm font-bold text-slate-900 dark:text-white hidden md:inline">{user?.username}</span>
+                        <Link
+                            to="/profile"
+                            className="text-sm font-bold text-slate-900 dark:text-white hidden md:inline hover:underline"
+                            title="Account & Security"
+                        >
+                            {user?.username}
+                        </Link>
                         <button
                             type="button"
                             onClick={() => {

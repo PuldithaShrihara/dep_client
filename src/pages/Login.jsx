@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
+import { Lock, User, AlertCircle, ArrowRight, KeyRound, CheckCircle2 } from 'lucide-react';
+import axios from 'axios';
+import { API_ORIGIN } from '../config';
 import ThemeToggle from '../components/ThemeToggle';
 
 function pathAfterAuth(from) {
@@ -28,6 +30,11 @@ const Login = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [infoMsg, setInfoMsg] = useState('');
+    const [mode, setMode] = useState('login'); // 'login' | 'forgot' | 'reset'
+    const [resetIdentifier, setResetIdentifier] = useState('');
+    const [resetToken, setResetToken] = useState('');
+    const [newPassword, setNewPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { user, login, loading } = useAuth();
     const navigate = useNavigate();
@@ -51,6 +58,44 @@ const Login = () => {
             } else {
                 setError(res.message);
             }
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleForgotSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setInfoMsg('');
+        setIsSubmitting(true);
+        try {
+            const res = await axios.post(`${API_ORIGIN}/api/auth/forgot-password`, { identifier: resetIdentifier });
+            setInfoMsg(res.data?.message || 'Reset instructions issued.');
+            setMode('reset');
+        } catch (err) {
+            setError(err.response?.data?.message || 'Could not process request');
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleResetSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        setInfoMsg('');
+        setIsSubmitting(true);
+        try {
+            const res = await axios.post(`${API_ORIGIN}/api/auth/reset-password`, {
+                token: resetToken,
+                newPassword,
+                confirmPassword: newPassword
+            });
+            setInfoMsg(res.data?.message || 'Password reset successfully. Please sign in.');
+            setResetToken('');
+            setNewPassword('');
+            setMode('login');
+        } catch (err) {
+            setError(err.response?.data?.message || 'Reset failed');
         } finally {
             setIsSubmitting(false);
         }
@@ -83,12 +128,70 @@ const Login = () => {
                     </div>
 
                     {error && (
-                        <div className="flex items-center gap-3 p-4 mb-8 text-sm text-red-100 bg-red-500/10 border border-red-500/20 rounded-2xl animate-shake">
-                            <AlertCircle size={18} className="text-red-400 shrink-0" />
+                        <div className="flex items-center gap-3 p-4 mb-6 text-sm text-red-700 dark:text-red-100 bg-red-500/10 border border-red-500/20 rounded-2xl animate-shake">
+                            <AlertCircle size={18} className="text-red-500 dark:text-red-400 shrink-0" />
                             <span>{error}</span>
                         </div>
                     )}
 
+                    {infoMsg && (
+                        <div className="flex items-center gap-3 p-4 mb-6 text-sm text-emerald-700 dark:text-emerald-200 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
+                            <CheckCircle2 size={18} className="text-emerald-500 shrink-0" />
+                            <span>{infoMsg}</span>
+                        </div>
+                    )}
+
+                    {mode === 'forgot' && (
+                        <form onSubmit={handleForgotSubmit} className="space-y-4">
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Username or Email</label>
+                                <input
+                                    type="text"
+                                    value={resetIdentifier}
+                                    onChange={(e) => setResetIdentifier(e.target.value)}
+                                    className="w-full h-[54px] px-4 text-base bg-white border border-slate-200 rounded-[16px] text-slate-900 dark:bg-slate-900/30 dark:border-white/10 dark:text-slate-200"
+                                    placeholder="Enter username or email"
+                                    required
+                                />
+                            </div>
+                            <button type="submit" disabled={isSubmitting} className="w-full h-[54px] rounded-[16px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+                                {isSubmitting ? 'Sending...' : 'Request Reset Token'}
+                            </button>
+                            <div className="flex justify-between text-xs font-bold text-indigo-600 dark:text-indigo-400 pt-1">
+                                <button type="button" onClick={() => setMode('login')}>Back to Login</button>
+                                <button type="button" onClick={() => setMode('reset')}>Have a token?</button>
+                            </div>
+                        </form>
+                    )}
+
+                    {mode === 'reset' && (
+                        <form onSubmit={handleResetSubmit} className="space-y-4">
+                            <input
+                                type="text"
+                                value={resetToken}
+                                onChange={(e) => setResetToken(e.target.value)}
+                                className="w-full h-[52px] px-4 text-sm bg-white border border-slate-200 rounded-[16px] text-slate-900 dark:bg-slate-900/30 dark:border-white/10 dark:text-slate-200"
+                                placeholder="Paste Reset Token"
+                                required
+                            />
+                            <input
+                                type="password"
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                                className="w-full h-[52px] px-4 text-sm bg-white border border-slate-200 rounded-[16px] text-slate-900 dark:bg-slate-900/30 dark:border-white/10 dark:text-slate-200"
+                                placeholder="New Password (8+ chars, upper, lower, number, symbol)"
+                                required
+                            />
+                            <button type="submit" disabled={isSubmitting} className="w-full h-[52px] rounded-[16px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+                                {isSubmitting ? 'Resetting...' : 'Reset Password'}
+                            </button>
+                            <button type="button" onClick={() => setMode('login')} className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                                Back to Login
+                            </button>
+                        </form>
+                    )}
+
+                    {mode === 'login' && (
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-2">
                             <label className="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1">Identity</label>
@@ -131,7 +234,17 @@ const Login = () => {
                             </div>
                             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 bg-[length:200%_100%] animate-shimmer opacity-0 group-hover:opacity-100 transition-opacity" />
                         </button>
+                        <div className="flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => { setError(''); setInfoMsg(''); setMode('forgot'); }}
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                            >
+                                <KeyRound size={13} /> Forgot password?
+                            </button>
+                        </div>
                     </form>
+                    )}
 
                     <p className="text-center mt-7 text-sm font-medium text-slate-600 dark:text-slate-500">
                         Restricted Access. Secured by <span className="text-indigo-600 dark:text-indigo-400">DPMS AI</span>
