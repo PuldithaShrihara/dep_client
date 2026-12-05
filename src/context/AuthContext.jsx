@@ -58,6 +58,12 @@ export const AuthProvider = ({ children }) => {
     const authBootstrapping = useRef(true);
 
     const logout = useCallback(() => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            axios
+                .post(`${API_ORIGIN}/api/auth/logout`, {}, { headers: { Authorization: `Bearer ${token}` } })
+                .catch(() => {});
+        }
         clearStoredAuth();
         setUser(null);
     }, []);
