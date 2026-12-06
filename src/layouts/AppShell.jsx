@@ -59,6 +59,7 @@ const AppShell = () => {
 
     const sysAdmin = isSystemAdmin(user);
     const hrAccess = canAccessHrArea(user);
+    const platformAdmin = Boolean(user?.isPlatformAdmin) || (sysAdmin && !user?.organizationId);
 
     const navGroups = useMemo(() => {
         const groups = [
@@ -135,11 +136,22 @@ const AppShell = () => {
             groups.push({ id: 'platform', label: 'Platform & Admin', items: platformItems });
         }
 
+        if (platformAdmin) {
+            groups.push({
+                id: 'superadmin',
+                label: 'Platform Super Admin',
+                items: [
+                    { to: '/platform', label: 'Client Workspaces', icon: Building2 },
+                    { to: '/platform/create-plan', label: '+ Create Business Plan', icon: Zap }
+                ]
+            });
+        }
+
         return groups.map((g) => ({
             ...g,
             items: g.items.filter((it) => isModuleActive(it.module))
         })).filter((g) => g.items.length > 0);
-    }, [hrAccess, sysAdmin, enabledModules]);
+    }, [hrAccess, sysAdmin, platformAdmin, enabledModules]);
 
     const breadcrumbs = useMemo(() => {
         const parts = location.pathname.split('/').filter(Boolean);

@@ -88,6 +88,19 @@ const Header = ({
                                 HRMS
                             </NavLink>
                         )}
+                        {(user?.isPlatformAdmin || (isAdmin(user?.role) && !user?.organizationId)) && (
+                            <NavLink
+                                to="/platform"
+                                className={({ isActive }) =>
+                                    `hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-black uppercase tracking-wider rounded-xl border transition-colors ${isActive
+                                        ? 'bg-indigo-600 text-white border-indigo-600'
+                                        : 'text-indigo-700 bg-indigo-50 border-indigo-200 dark:text-indigo-300 dark:bg-indigo-500/10 dark:border-indigo-500/20'
+                                    }`
+                                }
+                            >
+                                Platform
+                            </NavLink>
+                        )}
                         {isAdmin(user?.role) && (
                             <NavLink
                                 to="/admin/settings"
